@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Journal</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { --ink: #403b34; --muted: #8d8175; --green: #75826a; --paper: #fffdf7; }
+    body { position: relative; margin: 0; min-height: 100vh; color: var(--ink); background: #eee8df; font-family: Georgia, "Times New Roman", serif; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .19; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E"); background-size: 180px 180px; mix-blend-mode: multiply; }
+    main { position: relative; z-index: 1; width: min(900px, calc(100% - 34px)); margin: 0 auto; padding: 38px 0 72px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 22px; }
+    .brand { display: flex; align-items: center; }
+    h1 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.5px; }
+    header p { margin: 3px 0 0; color: var(--muted); font: 13px Arial, sans-serif; }
+    .today { color: #897c70; font: 13px Arial, sans-serif; }
+    .journal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 205px; gap: 25px; align-items: start; }
+    .writing-area { position: relative; padding: 15px 13px 23px; background: #e6d9c9; border-radius: 5px; box-shadow: 0 10px 28px #58473518; }
+    .paper { position: relative; min-height: 490px; padding: 37px 48px 22px 64px; background-color: var(--paper); border-radius: 3px; box-shadow: 0 2px 5px #58473514; overflow: hidden; }
+    .paper::before { content: ""; position: absolute; top: 0; bottom: 0; left: 43px; width: 1px; background: #e9b9ae; }
+    .paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .48; background: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #dce4d5 32px, transparent 33px); }
+    .paper > * { position: relative; z-index: 1; }
+    .paper-date { color: #a09385; font: 11px Arial, sans-serif; letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 12px; }
+    #entry-title { display: block; width: 100%; margin: 0 0 6px; padding: 0 0 8px; border: 0; outline: 0; background: transparent; color: #4b5140; font: 24px Georgia, serif; }
+    #entry-title::placeholder { color: #bbb4a7; }
+    #page-text { display: block; width: 100%; min-height: 325px; padding: 3px 0; border: 0; outline: 0; resize: vertical; background: transparent; color: #49463f; font: 15px/33px Georgia, serif; }
+    #page-text::placeholder { color: #b2a99b; }
+    .sticker-layer { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+    .sticker { position: absolute; font-size: 25px; filter: drop-shadow(0 2px 1px #54463322); animation: pop .16s ease-out; }
+    @keyframes pop { from { transform: scale(.7) rotate(-15deg); } to { transform: scale(1) rotate(0); } }
+    .page-controls { display: flex; justify-content: space-between; align-items: center; padding: 13px 5px 0; color: #7b6b5c; font: 13px Arial, sans-serif; }
+    .page-controls button, .save-button { border: 0; border-radius: 5px; padding: 9px 13px; background: var(--green); color: white; font: 13px Arial, sans-serif; cursor: pointer; }
+    .page-controls button:hover, .save-button:hover { background: #5f6b55; }
+    .page-controls button:disabled { background: #b6b6a8; cursor: default; }
+    .side { padding-top: 9px; }
+    .side h2 { margin: 0 0 7px; font-size: 18px; font-weight: 500; }
+    .side p { margin: 0 0 15px; color: var(--muted); font: 12px/1.5 Arial, sans-serif; }
+    .sticker-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 19px; }
+    .sticker-pick { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid #ddd3c4; border-radius: 50%; background: #faf6ed; font-size: 21px; cursor: pointer; transition: transform .14s, background .14s; }
+    .sticker-pick:hover { transform: rotate(-9deg) scale(1.08); background: #fffdf8; }
+    .mood-tray { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 18px; }
+    .mood-pick { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 1px solid #ddd3c4; border-radius: 9px; background: #faf6ed; font-size: 21px; cursor: pointer; }
+    .mood-pick:hover, .mood-pick.selected { background: #dce1d3; border-color: #879278; transform: translateY(-1px); }
+    .mood-name { min-height: 16px; margin: -11px 0 15px; color: #718064; font: 12px Arial, sans-serif; }
+    .save-button { width: 100%; padding: 11px; }
+    .saved-hint { min-height: 18px; margin-top: 8px; color: #718064; text-align: center; font: 12px Arial, sans-serif; }
+    .entries-heading { display: flex; justify-content: space-between; align-items: baseline; margin: 38px 3px 13px; }
+    .entries-heading h2 { margin: 0; font-size: 20px; font-weight: 500; }
+    #entry-count { color: var(--muted); font: 12px Arial, sans-serif; }
+    #entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .entry-card { position: relative; min-height: 120px; padding: 18px 18px 16px; border: 1px solid #e8dfd2; border-radius: 6px; background: var(--paper); box-shadow: 0 3px 10px #51422b0b; }
+    .entry-card h3 { margin: 0 35px 6px 0; color: #4b5140; font-size: 17px; font-weight: 500; }
+    .entry-card time { color: #a09385; font: 11px Arial, sans-serif; }
+    .entry-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; margin: 10px 0 0; color: #69645c; font: 13px/1.55 Arial, sans-serif; }
+    .entry-stickers { margin-top: 8px; font-size: 16px; }
+    .delete { position: absolute; top: 12px; right: 12px; padding: 4px; border: 0; background: transparent; color: #9b8178; font: 12px Arial, sans-serif; cursor: pointer; }
+    .delete:hover { color: #67463d; }
+    .empty { grid-column: 1 / -1; padding: 18px 3px; color: var(--muted); font: 13px Arial, sans-serif; }
+    @media (max-width: 680px) { main { padding-top: 25px; } .journal-layout { grid-template-columns: 1fr; gap: 18px; } .side { padding: 0 4px; } .sticker-tray { margin-bottom: 13px; } .save-button { max-width: 250px; } .paper { min-height: 450px; padding-left: 53px; padding-right: 26px; } .paper::before { left: 35px; } #entries { grid-template-columns: 1fr; } }
+    @media (max-width: 420px) { .today { display: none; } .paper { padding-top: 29px; } #page-text { min-height: 290px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><div><h1>Little Journal</h1><p>A little space for your everyday thoughts.</p></div></div>
+      <div class="today" id="today"></div>
+    </header>
+
+    <section class="journal-layout" aria-label="Journal writing area">
+      <div class="writing-area">
+        <div class="paper" id="paper">
+          <div class="paper-date" id="paper-date"></div>
+          <input id="entry-title" type="text" maxlength="80" placeholder="A title for today..." aria-label="Journal title">
+          <textarea id="page-text" maxlength="5000" placeholder="Dear diary,&#10;&#10;Start wherever you are..." aria-label="Journal page"></textarea>
+          <div class="sticker-layer" id="sticker-layer" aria-live="polite"></div>
+        </div>
+        <div class="page-controls">
+          <button id="prev-page" type="button">← Previous</button>
+          <span id="page-label">Page 1</span>
+          <button id="next-page" type="button">Next page →</button>
+        </div>
+      </div>
+      <aside class="side">
+        <h2>How are you feeling?</h2>
+        <p>Choose the mood that fits today.</p>
+        <div class="mood-tray" id="mood-tray" aria-label="Choose your mood"></div>
+        <div class="mood-name" id="mood-name">No mood picked yet</div>
+        <h2>Little stickers</h2>
+        <p>Pick one to add it to your page.</p>
+        <div class="sticker-tray" id="sticker-tray" aria-label="Choose a sticker"></div>
+        <button class="save-button" id="save-entry" type="button">Save entry</button>
+        <div class="saved-hint" id="saved-hint" aria-live="polite"></div>
+      </aside>
+    </section>
+
+    <section aria-labelledby="entries-title">
+      <div class="entries-heading"><h2 id="entries-title">Past entries</h2><span id="entry-count"></span></div>
+      <div id="entries"></div>
+    </section>
+  </main>
+  <script>
+    const storageKey = 'jurnal-kecil-catatan';
+    const draftKey = 'little-journal-draft';
+    const stickerChoices = ['🌼', '🌷', '🌻', '🍓', '🍒', '🍋', '☁️', '🌈', '🦋', '🐝', '🍀', '🌙', '⭐', '🍄', '💌', '🐈', '🐇', '🎀', '🧸', '✨', '🪻', '🧡', '📎', '☕'];
+    const moods = [
+      { emoji: '😊', name: 'Happy' }, { emoji: '🥰', name: 'Loved' }, { emoji: '😌', name: 'Calm' }, { emoji: '🥳', name: 'Excited' }, { emoji: '🤗', name: 'Grateful' },
+      { emoji: '😐', name: 'Okay' }, { emoji: '🤔', name: 'Thoughtful' }, { emoji: '😴', name: 'Tired' }, { emoji: '🥱', name: 'Sleepy' }, { emoji: '😕', name: 'Confused' },
+      { emoji: '😟', name: 'Worried' }, { emoji: '😢', name: 'Sad' }, { emoji: '😞', name: 'Disappointed' }, { emoji: '😤', name: 'Frustrated' }, { emoji: '😠', name: 'Angry' },
+      { emoji: '😰', name: 'Anxious' }, { emoji: '🥺', name: 'Sensitive' }, { emoji: '😳', name: 'Embarrassed' }, { emoji: '😎', name: 'Confident' }, { emoji: '🫠', name: 'Overwhelmed' }
+    ];
+    const titleField = document.getElementById('entry-title');
+    const pageField = document.getElementById('page-text');
+    const stickerLayer = document.getElementById('sticker-layer');
+    const pageLabel = document.getElementById('page-label');
+    const previousButton = document.getElementById('prev-page');
+    const nextButton = document.getElementById('next-page');
+    const hint = document.getElementById('saved-hint');
+    let entries = readEntries();
+    let pages = [''];
+    let pageStickers = [[]];
+    let pageIndex = 0;
+    let selectedMood = '';
+
+    function readEntries() {
+      try { return JSON.parse(localStorage.getItem(storageKey) || '[]'); }
+      catch { return []; }
+    }
+    function saveDraft() {
+      pages[pageIndex] = pageField.value;
+      localStorage.setItem(draftKey, JSON.stringify({ title: titleField.value, pages, pageStickers, mood: selectedMood }));
+    }
+    function loadDraft() {
+      try {
+        const draft = JSON.parse(localStorage.getItem(draftKey) || 'null');
+        if (draft) {
+          titleField.value = draft.title || '';
+          pages = Array.isArray(draft.pages) && draft.pages.length ? draft.pages : [''];
+          pageStickers = Array.isArray(draft.pageStickers) && draft.pageStickers.length ? draft.pageStickers : [[]];
+          selectedMood = draft.mood || '';
+          while (pageStickers.length < pages.length) pageStickers.push([]);
+        }
+      } catch { /* Start with a blank page if the saved draft is unreadable. */ }
+      pageField.value = pages[0] || '';
+    }
+    function updatePage() {
+      pageField.value = pages[pageIndex] || '';
+      pageLabel.textContent = `Page ${pageIndex + 1}`;
+      previousButton.disabled = pageIndex === 0;
+      renderStickers();
+      renderMood();
+      saveDraft();
+    }
+    function renderMood() {
+      document.querySelectorAll('.mood-pick').forEach((button) => {
+        button.classList.toggle('selected', button.dataset.mood === selectedMood);
+        button.setAttribute('aria-pressed', button.dataset.mood === selectedMood ? 'true' : 'false');
+      });
+      const mood = moods.find((item) => item.emoji === selectedMood);
+      document.getElementById('mood-name').textContent = mood ? `${mood.emoji} ${mood.name}` : 'No mood picked yet';
+    }
+    function renderStickers() {
+      stickerLayer.replaceChildren();
+      (pageStickers[pageIndex] || []).forEach((sticker) => {
+        const mark = document.createElement('span');
+        mark.className = 'sticker';
+        mark.textContent = sticker.emoji;
+        mark.style.left = `${sticker.x}%`;
+        mark.style.top = `${sticker.y}%`;
+        stickerLayer.append(mark);
+      });
+    }
+    function addSticker(emoji) {
+      const x = pageStickers[pageIndex].length % 2 === 0 ? 2 : 94;
+      const y = 12 + Math.random() * 72;
+      pageStickers[pageIndex].push({ emoji, x, y });
+      renderStickers();
+      saveDraft();
+    }
+    function renderEntries() {
+      const container = document.getElementById('entries');
+      const count = document.getElementById('entry-count');
+      container.replaceChildren();
+      count.textContent = entries.length ? `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}` : '';
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Your saved pages will find a home here.';
+        container.append(empty);
+        return;
+      }
+      entries.forEach((entry) => {
+        const card = document.createElement('article');
+        card.className = 'entry-card';
+        const title = document.createElement('h3');
+        title.textContent = entry.title || 'A little moment';
+        const date = document.createElement('time');
+        date.dateTime = entry.createdAt;
+        date.textContent = new Date(entry.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'delete';
+        remove.textContent = 'Delete';
+        remove.setAttribute('aria-label', `Delete ${entry.title || 'journal entry'}`);
+        remove.addEventListener('click', () => {
+          entries = entries.filter((item) => item.id !== entry.id);
+          localStorage.setItem(storageKey, JSON.stringify(entries));
+          renderEntries();
+        });
+        const preview = document.createElement('p');
+        preview.textContent = (entry.pages || [entry.body || '']).join(' ');
+        card.append(title, date, remove, preview);
+        if (entry.mood) {
+          const moodLine = document.createElement('div');
+          moodLine.className = 'entry-stickers';
+          const moodInfo = moods.find((item) => item.emoji === entry.mood);
+          moodLine.textContent = `${entry.mood} ${moodInfo ? moodInfo.name : 'Mood'}`;
+          card.append(moodLine);
+        }
+        const stickers = (entry.pageStickers || []).flat().map((item) => typeof item === 'string' ? item : item.emoji).join(' ');
+        if (stickers) {
+          const stickerLine = document.createElement('div');
+          stickerLine.className = 'entry-stickers';
+          stickerLine.textContent = stickers;
+          card.append(stickerLine);
+        }
+        container.append(card);
+      });
+    }
+
+    stickerChoices.forEach((emoji) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sticker-pick';
+      button.textContent = emoji;
+      button.setAttribute('aria-label', `Add ${emoji} sticker`);
+      button.addEventListener('click', () => addSticker(emoji));
+      document.getElementById('sticker-tray').append(button);
+    });
+    moods.forEach((mood) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mood-pick';
+      button.textContent = mood.emoji;
+      button.dataset.mood = mood.emoji;
+      button.title = mood.name;
+      button.setAttribute('aria-label', mood.name);
+      button.addEventListener('click', () => {
+        selectedMood = selectedMood === mood.emoji ? '' : mood.emoji;
+        renderMood();
+        saveDraft();
+      });
+      document.getElementById('mood-tray').append(button);
+    });
+
+    titleField.addEventListener('input', saveDraft);
+    pageField.addEventListener('input', () => { pages[pageIndex] = pageField.value; saveDraft(); });
+    previousButton.addEventListener('click', () => {
+      if (pageIndex > 0) { pages[pageIndex] = pageField.value; pageIndex--; updatePage(); }
+    });
+    nextButton.addEventListener('click', () => {
+      pages[pageIndex] = pageField.value;
+      pageIndex++;
+      if (!pages[pageIndex]) pages[pageIndex] = '';
+      if (!pageStickers[pageIndex]) pageStickers[pageIndex] = [];
+      updatePage();
+      pageField.focus();
+    });
+    document.getElementById('save-entry').addEventListener('click', () => {
+      pages[pageIndex] = pageField.value;
+      const hasWords = pages.some((page) => page.trim());
+      if (!hasWords) { hint.textContent = 'Write a little something first.'; return; }
+      entries.unshift({
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        title: titleField.value.trim(),
+        pages: [...pages],
+        pageStickers: pageStickers.map((page) => [...page]),
+        mood: selectedMood,
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem(storageKey, JSON.stringify(entries));
+      localStorage.removeItem(draftKey);
+      titleField.value = '';
+      pages = [''];
+      pageStickers = [[]];
+      selectedMood = '';
+      pageIndex = 0;
+      pageField.value = '';
+      updatePage();
+      renderEntries();
+      hint.textContent = 'Entry saved ♥';
+      setTimeout(() => { hint.textContent = ''; }, 2200);
+    });
+
+    document.getElementById('today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    document.getElementById('paper-date').textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    loadDraft();
+    updatePage();
+    renderEntries();
+  </script>
+</body>
+</html>
