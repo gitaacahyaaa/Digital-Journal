@@ -24,6 +24,3 @@ Developed as a personal project while learning web development, with a focus on 
 
 ---
 
-**Developed by [gitaacahyaaa](https://github.com/gitaacahyaaa)**
-
-*Write your thoughts. Capture your moments. Grow through reflection.*
