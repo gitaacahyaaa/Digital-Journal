@@ -11,9 +11,6 @@ Digital Journal is a simple web-based journaling platform designed to provide a 
 - **Simple Interface** — Clean and user-friendly design.
 - **Web-Based Platform** — Access your journal directly through a browser.
 
-## 🌐 Live Demo
-
-[Visit Digital Journal](https://digital-journal-nu.vercel.app/)
 
 ## 🛠️ Built With
 
